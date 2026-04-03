@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beauty Bar - Image Manager</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #B76E79, #F8D7DA);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            color: #B76E79;
+            font-family: 'Playfair Display', serif;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: #666;
+        }
+
+        /* Upload Box */
+        .upload-box {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .drop-area {
+            border: 3px dashed #ddd;
+            border-radius: 15px;
+            padding: 3rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #FAF9F6;
+        }
+
+        .drop-area:hover, .drag-over {
+            border-color: #B76E79;
+            background: #F8D7DA;
+        }
+
+        .drop-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        /* Categories */
+        .category-section {
+            margin-top: 2rem;
+        }
+
+        .category-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #B76E79;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #F8D7DA;
+        }
+
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .image-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+
+        .image-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+        }
+
+        .image-card img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+        }
+
+        .image-info {
+            padding: 0.8rem;
+        }
+
+        .image-name {
+            font-size: 0.8rem;
+            color: #666;
+            margin-bottom: 0.5rem;
+            word-break: break-all;
+        }
+
+        .copy-btn {
+            width: 100%;
+            padding: 6px;
+            background: #B76E79;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .delete-btn {
+            width: 100%;
+            padding: 6px;
+            background: #f44336;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #4CAF50;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            z-index: 1000;
+            animation: slideIn 0.3s;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 10px 20px;
+            background: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            background: #B76E79;
+            color: white;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 1rem;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #B76E79;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        .embed-code {
+            background: #f5f5f5;
+            padding: 1rem;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            overflow-x: auto;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📸 Beauty Bar - Image Manager</h1>
+            <p>Upload, manage, and get direct links for your salon images</p>
+        </div>
+
+        <div class="stats" id="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="totalImages">0</div>
+                <div class="stat-label">Total Images</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="totalCategories">5</div>
+                <div class="stat-label">Categories</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="todayUploads">0</div>
+                <div class="stat-label">Uploads Today</div>
+            </div>
+        </div>
+
+        <div class="upload-box">
+            <h3 style="margin-bottom: 1rem;">📤 Upload New Image</h3>
+            <div class="drop-area" id="dropArea">
+                <div class="drop-icon">📷</div>
+                <p>Click or drag & drop images here</p>
+                <p style="font-size: 0.8rem; color: #999;">JPG, PNG, GIF up to 5MB</p>
+            </div>
+            <input type="file" id="fileInput" multiple accept="image/*" class="file-input">
+            
+            <div class="category-section">
+                <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Select Category:</label>
+                <select id="categorySelect" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ddd;">
+                    <option value="services">💄 Services</option>
+                    <option value="team">👥 Team</option>
+                    <option value="gallery">🖼️ Gallery</option>
+                    <option value="hero">🌟 Hero Images</option>
+                    <option value="other">📁 Other</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" data-category="all">All Images</button>
+            <button class="tab-btn" data-category="services">💄 Services</button>
+            <button class="tab-btn" data-category="team">👥 Team</button>
+            <button class="tab-btn" data-category="gallery">🖼️ Gallery</button>
+            <button class="tab-btn" data-category="hero">🌟 Hero</button>
+            <button class="tab-btn" data-category="other">📁 Other</button>
+        </div>
+
+        <div id="imageGrid" class="image-grid">
+            <div style="text-align: center; padding: 2rem; color: #666;">No images uploaded yet. Click above to upload!</div>
+        </div>
+
+        <div class="embed-code" id="embedCode" style="display: none;">
+            <strong>📋 Embed Code for Your Website:</strong>
+            <pre id="codePreview" style="margin-top: 0.5rem; background: #eee; padding: 0.5rem; border-radius: 4px;"></pre>
+            <button onclick="copyEmbedCode()" style="margin-top: 0.5rem; padding: 5px 10px; background: #B76E79; color: white; border: none; border-radius: 5px; cursor: pointer;">Copy Code</button>
+        </div>
+    </div>
+
+    <script>
+        // Image storage
+        let images = [];
+        let currentCategory = 'all';
+
+        // Load images from localStorage
+        function loadImages() {
+            const saved = localStorage.getItem('beautyBarImages');
+            if (saved) {
+                images = JSON.parse(saved);
+                console.log('Loaded', images.length, 'images');
+            }
+            updateStats();
+            displayImages();
+        }
+
+        // Save images to localStorage
+        function saveImages() {
+            localStorage.setItem('beautyBarImages', JSON.stringify(images));
+            updateStats();
+            displayImages();
+        }
+
+        // Update statistics
+        function updateStats() {
+            document.getElementById('totalImages').textContent = images.length;
+            
+            const today = new Date().toDateString();
+            const todayUploads = images.filter(img => new Date(img.date).toDateString() === today).length;
+            document.getElementById('todayUploads').textContent = todayUploads;
+        }
+
+        // Display images based on category
+        function displayImages() {
+            const grid = document.getElementById('imageGrid');
+            let filteredImages = images;
+            
+            if (currentCategory !== 'all') {
+                filteredImages = images.filter(img => img.category === currentCategory);
+            }
+            
+            if (filteredImages.length === 0) {
+                grid.innerHTML = '<div style="text-align: center; padding: 2rem; color: #666; grid-column: 1/-1;">No images in this category. Upload some!</div>';
+                return;
+            }
+            
+            grid.innerHTML = filteredImages.map((img, index) => `
+                <div class="image-card">
+                    <img src="${img.data}" alt="${img.name}">
+                    <div class="image-info">
+                        <div class="image-name">${img.name}</div>
+                        <button class="copy-btn" onclick="copyImageUrl(${index})">📋 Copy URL</button>
+                        <button class="delete-btn" onclick="deleteImage(${index})">🗑️ Delete</button>
+                    </div>
+                </div>
+            `).join('');
+            
+            updateEmbedCode();
+        }
+
+        // Copy image URL
+        function copyImageUrl(index) {
+            const filteredImages = currentCategory === 'all' ? images : images.filter(img => img.category === currentCategory);
+            const image = filteredImages[index];
+            const actualIndex = images.findIndex(i => i.id === image.id);
+            
+            if (actualIndex !== -1) {
+                const url = images[actualIndex].data;
+                navigator.clipboard.writeText(url);
+                showToast('✅ Image URL copied!', 'success');
+            }
+        }
+
+        // Delete image
+        function deleteImage(index) {
+            if (confirm('Delete this image?')) {
+                images.splice(index, 1);
+                saveImages();
+                showToast('Image deleted!', 'success');
+            }
+        }
+
+        // Upload image
+        function uploadImages(files) {
+            const category = document.getElementById('categorySelect').value;
+            
+            Array.from(files).forEach(file => {
+                if (!file.type.startsWith('image/')) return;
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const newImage = {
+                        id: Date.now() + Math.random(),
+                        name: file.name,
+                        data: e.target.result,
+                        category: category,
+                        date: new Date().toISOString()
+                    };
+                    images.push(newImage);
+                    saveImages();
+                };
+                reader.readAsDataURL(file);
+            });
+            
+            showToast(`Uploading ${files.length} image(s)...`, 'success');
+        }
+
+        // Generate embed code for all images
+        function updateEmbedCode() {
+            const embedDiv = document.getElementById('embedCode');
+            const codePreview = document.getElementById('codePreview');
+            
+            if (images.length > 0) {
+                embedDiv.style.display = 'block';
+                
+                let html = `<!-- Beauty Bar Salon Images Gallery -->\n<div class="salon-images" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem;">\n`;
+                
+                images.forEach(img => {
+                    html += `    <div style="border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">\n`;
+                    html += `        <img src="${img.data}" alt="${img.name}" style="width: 100%; height: 150px; object-fit: cover;">\n`;
+                    html += `        <p style="padding: 0.5rem; text-align: center; font-size: 0.8rem;">${img.category}</p>\n`;
+                    html += `    </div>\n`;
+                });
+                
+                html += `</div>`;
+                codePreview.textContent = html;
+            } else {
+                embedDiv.style.display = 'none';
+            }
+        }
+
+        // Copy embed code
+        function copyEmbedCode() {
+            const code = document.getElementById('codePreview').textContent;
+            navigator.clipboard.writeText(code);
+            showToast('✅ Embed code copied!', 'success');
+        }
+
+        // Show toast notification
+        function showToast(message, type) {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // Event listeners
+        const dropArea = document.getElementById('dropArea');
+        const fileInput = document.getElementById('fileInput');
+
+        dropArea.addEventListener('click', () => fileInput.click());
+        
+        dropArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropArea.classList.add('drag-over');
+        });
+        
+        dropArea.addEventListener('dragleave', () => {
+            dropArea.classList.remove('drag-over');
+        });
+        
+        dropArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropArea.classList.remove('drag-over');
+            uploadImages(e.dataTransfer.files);
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            uploadImages(e.target.files);
+            fileInput.value = '';
+        });
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentCategory = btn.dataset.category;
+                displayImages();
+            });
+        });
+
+        // Initialize
+        loadImages();
+    </script>
+</body>
+</html>
